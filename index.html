@@ -46,21 +46,21 @@ small{color:var(--mute)}a{color:var(--blue)}
 <body>
 <header><span class="chips"><button id="back" hidden>← Back</button><b>Press &amp; Clean</b></span><nav id="nav"></nav></header>
 <main>
-<div class="stats"><div><small>Today's billing</small><b id="sToday"></b></div><div><small>Pending orders</small><b id="sOpen"></b></div><div><small>Amount due</small><b id="sDue"></b></div></div>
+<div class="stats"><div><small>💰 Today's billing</small><b id="sToday"></b></div><div><small>⏳ Pending orders</small><b id="sOpen"></b></div><div><small>🧾 Amount due</small><b id="sDue"></b></div></div>
 <section id="new" class="layout">
 <div>
-<div class="panel"><h2>Customer</h2><div class="grid">
+<div class="panel"><h2>👤 Customer</h2><input id="who" type="search" placeholder="Search customer by name, area or mobile" aria-label="Search existing customer"><div id="found" style="margin:6px 0 10px;max-height:240px;overflow-y:auto"></div><div class="grid">
 <input id="mobile" inputmode="numeric" maxlength="10" placeholder="Mobile (10 digits)" aria-label="Mobile">
 <input id="name" placeholder="Name" aria-label="Name">
 <input id="address" placeholder="House no, street, landmark" aria-label="Address">
-<div><input id="location" placeholder="Map location or link" aria-label="Location"><div class="chips" style="margin-top:6px"><button type="button" data-gps="location">📍 Use current location</button><button type="button" data-map="location">Check on map</button></div><small id="location-s" role="status"></small></div>
+<div><input id="location" placeholder="Map location or link" aria-label="Location"><div class="chips" style="margin-top:6px"><button type="button" data-gps="location">📍 Use current location</button><button type="button" data-map="location">🗺️ Check on map</button></div><small id="location-s" role="status"></small></div>
 </div></div>
-<div class="panel"><h2>Garments</h2><div class="chips" id="services"></div><div id="items"></div></div>
+<div class="panel"><h2>👕 Garments</h2><div class="chips" id="services"></div><div id="items"></div></div>
 </div>
-<aside class="panel slip"><h2>Bill</h2><div id="cart"></div><div class="total"><span>Total</span><span id="total"></span></div>
+<aside class="panel slip"><h2>🧾 Bill</h2><div id="cart"></div><div class="total"><span>Total</span><span id="total"></span></div>
 <label><small>Order taken by</small><select id="by"></select></label>
 <label><small>Delivery date</small><input type="date" id="due"></label>
-<p><button class="primary" id="save">Create bill</button></p><small id="msg" role="status"></small></aside>
+<p><button class="primary" id="save">✅ Create bill</button></p><small id="msg" role="status"></small></aside>
 </section>
 <section id="orders" hidden><input id="find" placeholder="Search name, mobile or bill number" aria-label="Search orders"><p></p><div class="chips" id="periods"></div><p id="summary"></p><div id="list"></div></section>
 <section id="customers" class="panel" hidden></section>
@@ -70,6 +70,10 @@ small{color:var(--mute)}a{color:var(--blue)}
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const P={new:'M12 5v14M5 12h14',orders:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',customers:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',expenses:'M3 7h18v12H3zM3 11h18M16 15h2',reports:'M4 20V10M10 20V4M16 20v-7M3 20h18',rates:'M3 12V3h9l9 9-9 9zM7.5 7.5h.01'};
+const ic=n=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="${P[n]}"/></svg>`;
+const SI=['♨️','🧺','👕','🧥','✨','🥻'];
+const gi=g=>[[/saree/i,'🥻'],[/pant|dhoti/i,'👖'],[/blazer/i,'🧥'],[/frock|night|uniform/i,'👗'],[/blouse|top/i,'👚'],[/shawl/i,'🧣'],[/towel|blanket|bed/i,'🛏️'],[/curtain/i,'🪟'],[/kids/i,'🧒']].find(x=>x[0].test(g))?.[1]||'👔';
 const S=['Steam ironing','Wash and fold','Wash and iron','Dry clean','Starch / Polish roll press','Saree pre pleating'],VENDOR=i=>i>2;
 const parse=t=>Object.fromEntries(t.split(',').map(x=>{const [n,p,c]=x.split(':');return [n,[p?+p:null,c?+c:null]]}));
 let rates=['Shirt:15,Pant:15,Ladies top:15,Ladies pant:15,Shawl:15,Frock:20,Blouse:10,Cotton saree:35,Silk saree:45,Kids wear:12,Dhoti:20,Blazer:60',
@@ -80,7 +84,7 @@ let rates=['Shirt:15,Pant:15,Ladies top:15,Ladies pant:15,Shawl:15,Frock:20,Blou
 'Cotton saree:300:250,Silk saree:400:250'].map(parse);
 let expenses=[],rmode='day',rdate='';
 const ymd=d=>{d=new Date(d);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
-let orders=[],customers={},cart={},svc=0,no=1001,staff=['Employee 1'],period='all',draft=null,view='new',trail=[],note='',adding=false,cmsg='';
+let orders=[],customers={},cart={},svc=0,no=1001,staff=['Employee 1'],period='all',chosen='',draft=null,view='new',trail=[],note='',adding=false,cmsg='';
 try{const d=JSON.parse(localStorage.getItem('shop2'));if(d)({rates,orders,customers,no,staff,expenses}=d)}catch(e){}
 const store=()=>{try{localStorage.setItem('shop2',JSON.stringify({rates,orders,customers,no,staff,expenses}))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -90,12 +94,12 @@ const sum=l=>l.reduce((a,i)=>a+i.q*i.p,0);
 const opts=sel=>staff.map((n,i)=>`<option value="${i}" ${i==sel?'selected':''}>${esc(n)}</option>`).join('');
 function inPeriod(o){if(period=='all')return true;const d=new Date(o.at),f=new Date();f.setHours(0,0,0,0);period=='week'?f.setDate(f.getDate()-(f.getDay()+6)%7):f.setDate(1);return d>=f}
 function drawCustomers(){
- $('customers').innerHTML='<h2>Customers</h2>'+(adding?`<div class="grid"><input id="cm" inputmode="numeric" maxlength="10" placeholder="Mobile (10 digits)" aria-label="New customer mobile"><input id="cn" placeholder="Name" aria-label="New customer name"><input id="ca" placeholder="House no, street, landmark" aria-label="New customer address"><div><input id="cl" placeholder="Map location or link" aria-label="Location"><div class="chips" style="margin-top:6px"><button type="button" data-gps="cl">📍 Use current location</button><button type="button" data-map="cl">Check on map</button></div><small id="cl-s" role="status"></small></div></div><div class="bar"><button class="primary" id="csave">Save customer</button><button id="ccancel">Cancel</button><small id="cerr" role="status"></small></div>`:`<p><button id="cadd">+ Add new customer</button> <small role="status">${cmsg}</small></p>`)+'<div class="table"><table><tr><th>Name</th><th>Mobile</th><th>Address</th><th>Orders</th><th>Billed</th><th>Due</th></tr>'+Object.entries(customers).map(([m,c])=>{const l=orders.filter(o=>o.mobile==m);return `<tr><td>${esc(c.name)}</td><td>${esc(m)}</td><td>${esc(c.address)} ${loc(c.location)}</td><td>${l.length}</td><td>₹${l.reduce((a,o)=>a+sum(o.items),0)}</td><td>₹${l.filter(o=>!o.paid).reduce((a,o)=>a+sum(o.items),0)}</td></tr>`}).join('')+'</table></div>';
+ $('customers').innerHTML='<h2>👥 Customers</h2>'+(adding?`<div class="grid"><input id="cm" inputmode="numeric" maxlength="10" placeholder="Mobile (10 digits)" aria-label="New customer mobile"><input id="cn" placeholder="Name" aria-label="New customer name"><input id="ca" placeholder="House no, street, landmark" aria-label="New customer address"><div><input id="cl" placeholder="Map location or link" aria-label="Location"><div class="chips" style="margin-top:6px"><button type="button" data-gps="cl">📍 Use current location</button><button type="button" data-map="cl">🗺️ Check on map</button></div><small id="cl-s" role="status"></small></div></div><div class="bar"><button class="primary" id="csave">💾 Save customer</button><button id="ccancel">Cancel</button><small id="cerr" role="status"></small></div>`:`<p><button id="cadd">➕ Add new customer</button> <small role="status">${cmsg}</small></p>`)+'<div class="table"><table><tr><th>Name</th><th>Mobile</th><th>Address</th><th>Orders</th><th>Billed</th><th>Due</th><th></th></tr>'+Object.entries(customers).map(([m,c])=>{const l=orders.filter(o=>o.mobile==m);return `<tr><td>${esc(c.name)}</td><td>${esc(m)}</td><td>${esc(c.address)} ${loc(c.location)}</td><td>${l.length}</td><td>₹${l.reduce((a,o)=>a+sum(o.items),0)}</td><td>₹${l.filter(o=>!o.paid).reduce((a,o)=>a+sum(o.items),0)}</td><td><button data-pick="${m}">New order</button></td></tr>`}).join('')+'</table></div>';
 }
 function draw(){
- const by=$('by').value||0;$('by').innerHTML=opts(by);
- $('services').innerHTML=S.map((s,i)=>`<button data-s="${i}" class="${i==svc?'on':''}">${s}</button>`).join('');
- $('items').innerHTML=Object.entries(rates[svc]).filter(([,p])=>p[0]).map(([g,p])=>{const k=g+'|'+svc,q=cart[k]?.q||0;return `<div class="tile ${q?'sel':''}"><span>${esc(g)}</span><small>₹${p[0]}</small><div class="qty"><button data-k="${esc(k)}" data-d="-1" aria-label="Remove">−</button><b>${q}</b><button data-k="${esc(k)}" data-d="1" aria-label="Add">+</button></div></div>`}).join('');
+ listCust();const by=$('by').value||0;$('by').innerHTML=opts(by);
+ $('services').innerHTML=S.map((s,i)=>`<button data-s="${i}" class="${i==svc?'on':''}">${SI[i]} ${s}</button>`).join('');
+ $('items').innerHTML=Object.entries(rates[svc]).filter(([,p])=>p[0]).map(([g,p])=>{const k=g+'|'+svc,q=cart[k]?.q||0;return `<div class="tile ${q?'sel':''}"><span style="font-size:1.6rem" aria-hidden="true">${gi(g)}</span><span>${esc(g)}</span><small>₹${p[0]}</small><div class="qty"><button data-k="${esc(k)}" data-d="-1" aria-label="Remove">−</button><b>${q}</b><button data-k="${esc(k)}" data-d="1" aria-label="Add">+</button></div></div>`}).join('');
  const l=Object.values(cart);
  $('cart').innerHTML=l.map(i=>`<div class="row"><span>${i.n} × ${i.q}</span><span>₹${i.q*i.p}</span></div>`).join('')||'<small>Add garments to start the bill.</small>';
  $('total').textContent='₹'+sum(l);stats();
@@ -107,15 +111,15 @@ function drawOrders(){
  stats();const f=$('find').value.toLowerCase();$('periods').innerHTML=[['all','All'],['week','This week'],['month','This month']].map(([k,n])=>`<button data-period="${k}" class="${k==period?'on':''}">${n}</button>`).join('');
  const shown=orders.filter(inPeriod);
  $('summary').innerHTML=`${shown.length} orders, ₹${shown.reduce((a,o)=>a+sum(o.items),0)}<br>`+staff.map((n,i)=>`<small>${esc(n)}: took ${shown.filter(o=>o.by==i).length}, worked on ${shown.filter(o=>o.worker===i).length}</small>`).join('<br>');
- $('list').innerHTML=(orders.map((o,x)=>{if(!`${o.name} ${o.mobile} #${o.no}`.toLowerCase().includes(f))return '';if(!inPeriod(o))return '';const t=encodeURIComponent(text(o));return `<div class="panel"><b>#${o.no} ${esc(o.name)}</b><br><small>${esc(o.mobile)} ${esc(o.address)} ${loc(o.location)}</small><div class="row"><span>${o.items.map(i=>`${i.n} × ${i.q}`).join(', ')}</span><b>₹${sum(o.items)}</b></div><p><small>Taken by ${esc(staff[o.by]||'Not recorded')}</small><br><label><small>Work done by</small><select data-w="${x}"><option value="">Not assigned</option>${opts(o.worker)}</select></label></p><p><select data-o="${x}" aria-label="Status">${STAT.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></p><div class="chips"><button data-pay="${x}">${o.paid?'Paid ✓':'Mark as paid'}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${o.mobile}?text=${t}">Send on WhatsApp</a><a class="btn" href="sms:+91${o.mobile}?body=${t}">Send SMS</a></div></div>`}).join('')||'<p>No matching orders. Create a bill from New order.</p>');
+ $('list').innerHTML=(orders.map((o,x)=>{if(!`${o.name} ${o.mobile} #${o.no}`.toLowerCase().includes(f))return '';if(!inPeriod(o))return '';const t=encodeURIComponent(text(o));return `<div class="panel"><b>#${o.no} ${esc(o.name)}</b><br><small>${esc(o.mobile)} ${esc(o.address)} ${loc(o.location)}</small><div class="row"><span>${o.items.map(i=>`${i.n} × ${i.q}`).join(', ')}</span><b>₹${sum(o.items)}</b></div><p><small>Taken by ${esc(staff[o.by]||'Not recorded')}</small><br><label><small>Work done by</small><select data-w="${x}"><option value="">Not assigned</option>${opts(o.worker)}</select></label></p><p><select data-o="${x}" aria-label="Status">${STAT.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></p><div class="chips"><button data-pay="${x}">${o.paid?'Paid ✓':'Mark as paid'}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${o.mobile}?text=${t}">💬 Send on WhatsApp</a><a class="btn" href="sms:+91${o.mobile}?body=${t}">✉️ Send SMS</a></div></div>`}).join('')||'<p>No matching orders. Create a bill from New order.</p>');
 }
 function drawRates(){
  const d=draft||{rates,staff};
  const inp=(i,g,j,v)=>`<td><input class="rate" type="number" min="0" value="${v??''}" data-i="${i}" data-g="${esc(g)}" data-j="${j}" aria-label="${esc(g)} ${j?'vendor cost':'price'}"></td>`;
- $('rates').innerHTML='<h2>Rate card (₹)</h2><small>Blank price means not billed yet.</small>'+S.map((n,i)=>`<h2 style="margin-top:18px">${n}</h2><div class="table"><table><tr><th>Item</th><th>Price</th>${VENDOR(i)?'<th>Vendor cost</th>':''}</tr>${Object.entries(d.rates[i]).map(([g,p])=>`<tr><td>${esc(g)}</td>${inp(i,g,0,p[0])}${VENDOR(i)?inp(i,g,1,p[1]):''}</tr>`).join('')}</table></div><div class="staff"><input id="new${i}" placeholder="New item name"><button data-new="${i}">Add item</button></div>`).join('')+'<h2 style="margin-top:20px">Employees</h2>'+d.staff.map((n,i)=>`<div class="staff"><b>${i+1}.</b><input data-n="${i}" value="${esc(n)}" placeholder="Employee name" aria-label="Employee ${i+1} name"></div>`).join('')+`<button id="add">+ Add employee</button><div class="bar"><button class="primary" id="ok" ${draft?'':'disabled'}>Confirm changes</button><button id="undo" ${draft?'':'disabled'}>Undo changes</button><small role="status">${draft?'Changes not saved yet':note}</small></div>`;
+ $('rates').innerHTML='<h2>🏷️ Rate card (₹)</h2><small>Blank price means not billed yet.</small>'+S.map((n,i)=>`<h2 style="margin-top:18px">${n}</h2><div class="table"><table><tr><th>Item</th><th>Price</th>${VENDOR(i)?'<th>Vendor cost</th>':''}</tr>${Object.entries(d.rates[i]).map(([g,p])=>`<tr><td>${esc(g)}</td>${inp(i,g,0,p[0])}${VENDOR(i)?inp(i,g,1,p[1]):''}</tr>`).join('')}</table></div><div class="staff"><input id="new${i}" placeholder="New item name"><button data-new="${i}">Add item</button></div>`).join('')+'<h2 style="margin-top:20px">Employees</h2>'+d.staff.map((n,i)=>`<div class="staff"><b>${i+1}.</b><input data-n="${i}" value="${esc(n)}" placeholder="Employee name" aria-label="Employee ${i+1} name"></div>`).join('')+`<button id="add">+ Add employee</button><div class="bar"><button class="primary" id="ok" ${draft?'':'disabled'}>✔️ Confirm changes</button><button id="undo" ${draft?'':'disabled'}>↩️ Undo changes</button><small role="status">${draft?'Changes not saved yet':note}</small></div>`;
 }
 function drawExpenses(){
- $('expenses').innerHTML='<h2>Shop expenses</h2><small>Dry clean and other vendor payments are calculated from bills, so do not add them here.</small><div class="grid"><input type="date" id="xd" value="'+ymd(Date.now())+'" aria-label="Date"><select id="xt" aria-label="Type">'+['Water','Butter sheet','Machine service','Marketing','Other'].map(t=>`<option>${t}</option>`).join('')+'</select><input type="number" min="1" id="xa" placeholder="Amount ₹" aria-label="Amount"></div><p><button id="xadd">Add expense</button></p>'+expenses.map((x,i)=>`<div class="row"><span>${esc(x.d)} · ${esc(x.t)}</span><span>₹${x.a} <button data-x="${i}" aria-label="Delete expense">✕</button></span></div>`).join('');
+ $('expenses').innerHTML='<h2>👛 Shop expenses</h2><small>Dry clean and other vendor payments are calculated from bills, so do not add them here.</small><div class="grid"><input type="date" id="xd" value="'+ymd(Date.now())+'" aria-label="Date"><select id="xt" aria-label="Type">'+['Water','Butter sheet','Machine service','Marketing','Other'].map(t=>`<option>${t}</option>`).join('')+'</select><input type="number" min="1" id="xa" placeholder="Amount ₹" aria-label="Amount"></div><p><button id="xadd">➕ Add expense</button></p>'+expenses.map((x,i)=>`<div class="row"><span>${esc(x.d)} · ${esc(x.t)}</span><span>₹${x.a} <button data-x="${i}" aria-label="Delete expense">✕</button></span></div>`).join('');
 }
 function drawReports(){
  if(!rdate)rdate=ymd(Date.now());
@@ -135,15 +139,17 @@ function locate(id){
 function show(v,isBack){
  if(!isBack&&v!=view)trail.push(view);view=v;note=cmsg='';adding=false;$('back').hidden=!trail.length;
  ['new','orders','customers','expenses','reports','rates'].forEach(i=>$(i).hidden=i!=v);
- $('nav').innerHTML=[['new','New order'],['orders','Orders'],['customers','Customers'],['expenses','Expenses'],['reports','Reports'],['rates','Rates']].map(([i,n])=>`<button data-v="${i}" class="${i==v?'on':''}">${n}</button>`).join('');
+ $('nav').innerHTML=[['new','New order'],['orders','Orders'],['customers','Customers'],['expenses','Expenses'],['reports','Reports'],['rates','Rates']].map(([i,n])=>`<button data-v="${i}" class="${i==v?'on':''}">${ic(i)}${n}</button>`).join('');
  v=='new'?draw():v=='orders'?drawOrders():v=='customers'?drawCustomers():v=='expenses'?drawExpenses():v=='reports'?drawReports():drawRates();
 }
-document.addEventListener('click',e=>{const d=e.target.dataset;
+document.addEventListener('click',e=>{const d=(e.target.closest&&e.target.closest('button')||e.target).dataset;
  if(e.target.id=='cadd'){adding=true;cmsg='';drawCustomers();$('cm').focus()}
  if(e.target.id=='ccancel'){adding=false;drawCustomers()}
  if(e.target.id=='csave'){const m=$('cm').value.trim(),name=$('cn').value.trim();if(!/^\d{10}$/.test(m)||!name)$('cerr').textContent='Enter a 10-digit mobile and a name.';else if(customers[m])$('cerr').textContent='This mobile number is already saved.';else{customers[m]={name,address:$('ca').value,location:$('cl').value};adding=false;cmsg='Customer saved';store();drawCustomers()}}
  if(d.gps)locate(d.gps);
  if(d.map){const v=$(d.map).value.trim()||$(d.map=='cl'?'ca':'address').value.trim();if(v)window.open(/^https:\/\//.test(v)?v:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v),'_blank','noopener');else $(d.map+'-s').textContent='Enter an address or location first.'}
+ if(d.pick){const m=d.pick;if(view!='new')show('new');pick(m)}
+ if(d.change){chosen='';['mobile','name','address','location'].forEach(f=>$(f).value='');listCust()}
  if(d.v)show(d.v);
  if(d.new){const n=$('new'+d.new).value.trim().replace(/[|]/g,''),x=edit();if(n&&!x.rates[d.new][n])x.rates[d.new][n]=[null,null];drawRates()}
  if(d.r){rmode=d.r;drawReports()}
@@ -166,13 +172,21 @@ document.addEventListener('change',e=>{const d=e.target.dataset;
  if(d.g)edit().rates[d.i][d.g][d.j]=V(e.target.value);
 });
 document.addEventListener('input',e=>{const d=e.target.dataset;if(d.n)edit().staff[d.n]=e.target.value;if(d.g)edit().rates[d.i][d.g][d.j]=V(e.target.value)});
+const pick=m=>{const c=customers[m];$('mobile').value=m;['name','address','location'].forEach(f=>$(f).value=c[f]||'');$('who').value='';chosen=c.name;$('found').innerHTML=`<small>Selected ${esc(c.name)}. Add garments below.</small>`};
+function listCust(){
+ const q=$('who').value.trim().toLowerCase();
+ if(chosen&&!q){$('found').innerHTML=`<small>Selected ${esc(chosen)}. Add garments below.</small> <button data-change="1">Change</button>`;return}
+ const all=Object.entries(customers),l=all.filter(([m,c])=>`${c.name} ${c.address||''} ${m}`.toLowerCase().includes(q)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+ $('found').innerHTML=l.map(([m,c])=>`<button class="row" style="width:100%;text-align:left" data-pick="${m}"><span>${esc(c.name)}<br><small>${esc(c.address||'No area saved')}</small></span><small>${m}</small></button>`).join('')||`<small>${all.length?'No match.':'No customers saved yet.'} Enter the details below as a new customer.</small>`;
+}
+$('who').oninput=listCust;
 $('find').oninput=drawOrders;
 $('mobile').oninput=e=>{const c=customers[e.target.value];if(c)['name','address','location'].forEach(f=>$(f).value=c[f])};
 $('save').onclick=()=>{
  const c={name:$('name').value.trim(),address:$('address').value,location:$('location').value},m=$('mobile').value;
  if(!/^\d{10}$/.test(m)||!c.name||!Object.keys(cart).length){$('msg').textContent='Enter a 10-digit mobile, a name and at least one garment.';return}
  customers[m]=c;orders.unshift({...c,mobile:m,no:no++,at:new Date().toDateString(),items:Object.values(cart),due:$('due').value,status:STAT[0],by:+$('by').value,worker:null,paid:false});
- cart={};['mobile','name','address','location','due'].forEach(f=>$(f).value='');$('msg').textContent='';store();show('orders');
+ chosen='';cart={};['mobile','name','address','location','due'].forEach(f=>$(f).value='');$('msg').textContent='';store();show('orders');
 };
 show('new');
 </script>
