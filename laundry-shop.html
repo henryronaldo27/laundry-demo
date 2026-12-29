@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laundry shop counter</title>
+<meta name="claude:search" content="Counter software prototype for a steam ironing, laundry and dry cleaning shop. Add a customer, pick garments, make a bill, track order status and edit rates. Indigo and white billing screen.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#161b33;--mute:#667092;--blue:#2b3aa8;--soft:#e8ebfb;--on:#fff;--line:#e0e4f1;--side:#161d4d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1124;--card:#181d38;--ink:#eef0fb;--mute:#9ea6cc;--blue:#9aa7ff;--soft:#262d58;--on:#0e1124;--line:#2c335c;--side:#090b1a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1124;--card:#181d38;--ink:#eef0fb;--mute:#9ea6cc;--blue:#9aa7ff;--soft:#262d58;--on:#0e1124;--line:#2c335c;--side:#090b1a;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+header{background:var(--side);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header b{font-size:1.25rem}
+nav,.chips{display:flex;gap:6px;flex-wrap:wrap}
+main{max-width:1080px;margin:auto;padding:16px}
+h2{font-size:1rem;margin:0 0 12px}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer;text-decoration:none}
+nav button{background:transparent;color:#fff;border-color:transparent}
+nav button.on{background:#fff;color:#161d4d}
+.chips .on,.primary{background:var(--blue);color:var(--on);border-color:var(--blue)}
+.primary{width:100%;padding:12px;font-weight:700}
+:focus-visible{outline:3px solid #7f8cff;outline-offset:2px}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.stats div{padding:12px}.stats div+div{border-left:1px solid var(--line)}.stats b{display:block;font-size:1.4rem}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px}.tile.sel{background:var(--soft);border-color:var(--blue)}
+.tile span,.tile small{display:block}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.qty button{padding:3px 14px}
+small{color:var(--mute)}a{color:var(--blue)}
+.slip{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);border-top:5px solid var(--blue)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}.bar .primary{width:auto}button:disabled{opacity:.45;cursor:default}#back{padding:4px 10px}
+.staff{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.total{display:flex;justify-content:space-between;font-size:1.5rem;font-weight:700;margin:12px 0}
+.table{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}.rate{width:80px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.slip{position:static}}
+</style>
+</head>
+<body>
+<header><span class="chips"><button id="back" hidden>← Back</button><b>Press &amp; Clean</b></span><nav id="nav"></nav></header>
+<main>
+<div class="stats"><div><small>Today's billing</small><b id="sToday"></b></div><div><small>Pending orders</small><b id="sOpen"></b></div><div><small>Amount due</small><b id="sDue"></b></div></div>
+<section id="new" class="layout">
+<div>
+<div class="panel"><h2>Customer</h2><div class="grid">
+<input id="mobile" inputmode="numeric" maxlength="10" placeholder="Mobile (10 digits)" aria-label="Mobile">
+<input id="name" placeholder="Name" aria-label="Name">
+<input id="address" placeholder="House no, street, landmark" aria-label="Address">
+<div><input id="location" placeholder="Map location or link" aria-label="Location"><div class="chips" style="margin-top:6px"><button type="button" data-gps="location">📍 Use current location</button><button type="button" data-map="location">Check on map</button></div><small id="location-s" role="status"></small></div>
+</div></div>
+<div class="panel"><h2>Garments</h2><div class="chips" id="services"></div><div id="items"></div></div>
+</div>
+<aside class="panel slip"><h2>Bill</h2><div id="cart"></div><div class="total"><span>Total</span><span id="total"></span></div>
+<label><small>Order taken by</small><select id="by"></select></label>
+<label><small>Delivery date</small><input type="date" id="due"></label>
+<p><button class="primary" id="save">Create bill</button></p><small id="msg" role="status"></small></aside>
+</section>
+<section id="orders" hidden><input id="find" placeholder="Search name, mobile or bill number" aria-label="Search orders"><p></p><div class="chips" id="periods"></div><p id="summary"></p><div id="list"></div></section>
+<section id="customers" class="panel" hidden></section>
+<section id="expenses" class="panel" hidden></section>
+<section id="reports" class="panel" hidden></section>
+<section id="rates" class="panel" hidden></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const S=['Steam ironing','Wash and fold','Wash and iron','Dry clean','Starch / Polish roll press','Saree pre pleating'],VENDOR=i=>i>2;
+const parse=t=>Object.fromEntries(t.split(',').map(x=>{const [n,p,c]=x.split(':');return [n,[p?+p:null,c?+c:null]]}));
+let rates=['Shirt:15,Pant:15,Ladies top:15,Ladies pant:15,Shawl:15,Frock:20,Blouse:10,Cotton saree:35,Silk saree:45,Kids wear:12,Dhoti:20,Blazer:60',
+'Shirt:35,Pant:35,Ladies top:35,Ladies pant:35,Night wear:35,Towel:40,Saree:80,Blanket (Single):150,Blanket (Double):170,Bed spread (Single):120,Bed spread (Double):150,Curtains (Door):150,Curtains (Window):100',
+'Shirt:45,Pant:45,Ladies top:45,Ladies pant:45,Saree:100,Dhoti:60,Kids wear,Towel,Blanket (Single),Blanket (Double),Bed spread (Single),Bed spread (Double)',
+'White shirt:90:30,Colour shirt:80:30,White pant:100:40,Colour pant:90:30,Ladies top:120:40,Ladies pant:100:40,Shawl:90:30,Silk saree:400:150,Cotton saree:300:150,Dhoti:100:30,Blazer (3 piece):550:250,Blazer (2 piece):400:200,Blazer:300:150,Kids wear,Kids uniform set',
+'Cotton saree:150:70,Shirt:60:30,Dhoti:80:30,Silk saree:200:70',
+'Cotton saree:300:250,Silk saree:400:250'].map(parse);
+let expenses=[],rmode='day',rdate='';
+const ymd=d=>{d=new Date(d);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
+let orders=[],customers={},cart={},svc=0,no=1001,staff=['Employee 1'],period='all',draft=null,view='new',trail=[],note='',adding=false,cmsg='';
+try{const d=JSON.parse(localStorage.getItem('shop2'));if(d)({rates,orders,customers,no,staff,expenses}=d)}catch(e){}
+const store=()=>{try{localStorage.setItem('shop2',JSON.stringify({rates,orders,customers,no,staff,expenses}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const loc=v=>/^https:\/\//.test(v||'')?`<a href="${esc(v)}" target="_blank" rel="noopener">Open map</a>`:esc(v||'');
+const sum=l=>l.reduce((a,i)=>a+i.q*i.p,0);
+
+const opts=sel=>staff.map((n,i)=>`<option value="${i}" ${i==sel?'selected':''}>${esc(n)}</option>`).join('');
+function inPeriod(o){if(period=='all')return true;const d=new Date(o.at),f=new Date();f.setHours(0,0,0,0);period=='week'?f.setDate(f.getDate()-(f.getDay()+6)%7):f.setDate(1);return d>=f}
+function drawCustomers(){
+ $('customers').innerHTML='<h2>Customers</h2>'+(adding?`<div class="grid"><input id="cm" inputmode="numeric" maxlength="10" placeholder="Mobile (10 digits)" aria-label="New customer mobile"><input id="cn" placeholder="Name" aria-label="New customer name"><input id="ca" placeholder="House no, street, landmark" aria-label="New customer address"><div><input id="cl" placeholder="Map location or link" aria-label="Location"><div class="chips" style="margin-top:6px"><button type="button" data-gps="cl">📍 Use current location</button><button type="button" data-map="cl">Check on map</button></div><small id="cl-s" role="status"></small></div></div><div class="bar"><button class="primary" id="csave">Save customer</button><button id="ccancel">Cancel</button><small id="cerr" role="status"></small></div>`:`<p><button id="cadd">+ Add new customer</button> <small role="status">${cmsg}</small></p>`)+'<div class="table"><table><tr><th>Name</th><th>Mobile</th><th>Address</th><th>Orders</th><th>Billed</th><th>Due</th></tr>'+Object.entries(customers).map(([m,c])=>{const l=orders.filter(o=>o.mobile==m);return `<tr><td>${esc(c.name)}</td><td>${esc(m)}</td><td>${esc(c.address)} ${loc(c.location)}</td><td>${l.length}</td><td>₹${l.reduce((a,o)=>a+sum(o.items),0)}</td><td>₹${l.filter(o=>!o.paid).reduce((a,o)=>a+sum(o.items),0)}</td></tr>`}).join('')+'</table></div>';
+}
+function draw(){
+ const by=$('by').value||0;$('by').innerHTML=opts(by);
+ $('services').innerHTML=S.map((s,i)=>`<button data-s="${i}" class="${i==svc?'on':''}">${s}</button>`).join('');
+ $('items').innerHTML=Object.entries(rates[svc]).filter(([,p])=>p[0]).map(([g,p])=>{const k=g+'|'+svc,q=cart[k]?.q||0;return `<div class="tile ${q?'sel':''}"><span>${esc(g)}</span><small>₹${p[0]}</small><div class="qty"><button data-k="${esc(k)}" data-d="-1" aria-label="Remove">−</button><b>${q}</b><button data-k="${esc(k)}" data-d="1" aria-label="Add">+</button></div></div>`}).join('');
+ const l=Object.values(cart);
+ $('cart').innerHTML=l.map(i=>`<div class="row"><span>${i.n} × ${i.q}</span><span>₹${i.q*i.p}</span></div>`).join('')||'<small>Add garments to start the bill.</small>';
+ $('total').textContent='₹'+sum(l);stats();
+}
+function stats(){const day=new Date().toDateString();$('sToday').textContent='₹'+orders.filter(o=>o.at==day).reduce((a,o)=>a+sum(o.items),0);$('sOpen').textContent=orders.filter(o=>o.status!='Delivered').length;$('sDue').textContent='₹'+orders.filter(o=>!o.paid).reduce((a,o)=>a+sum(o.items),0)}
+function text(o){return `Bill #${o.no}\n${o.name}\n${o.items.map(i=>`${i.n} x ${i.q} = Rs ${i.q*i.p}`).join('\n')}\nTotal: Rs ${sum(o.items)} (${o.paid?'Paid':'Not paid'})\nDelivery: ${o.due||'To be confirmed'}`}
+const STAT=['Received','In process','Ready','Delivered'];
+function drawOrders(){
+ stats();const f=$('find').value.toLowerCase();$('periods').innerHTML=[['all','All'],['week','This week'],['month','This month']].map(([k,n])=>`<button data-period="${k}" class="${k==period?'on':''}">${n}</button>`).join('');
+ const shown=orders.filter(inPeriod);
+ $('summary').innerHTML=`${shown.length} orders, ₹${shown.reduce((a,o)=>a+sum(o.items),0)}<br>`+staff.map((n,i)=>`<small>${esc(n)}: took ${shown.filter(o=>o.by==i).length}, worked on ${shown.filter(o=>o.worker===i).length}</small>`).join('<br>');
+ $('list').innerHTML=(orders.map((o,x)=>{if(!`${o.name} ${o.mobile} #${o.no}`.toLowerCase().includes(f))return '';if(!inPeriod(o))return '';const t=encodeURIComponent(text(o));return `<div class="panel"><b>#${o.no} ${esc(o.name)}</b><br><small>${esc(o.mobile)} ${esc(o.address)} ${loc(o.location)}</small><div class="row"><span>${o.items.map(i=>`${i.n} × ${i.q}`).join(', ')}</span><b>₹${sum(o.items)}</b></div><p><small>Taken by ${esc(staff[o.by]||'Not recorded')}</small><br><label><small>Work done by</small><select data-w="${x}"><option value="">Not assigned</option>${opts(o.worker)}</select></label></p><p><select data-o="${x}" aria-label="Status">${STAT.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></p><div class="chips"><button data-pay="${x}">${o.paid?'Paid ✓':'Mark as paid'}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${o.mobile}?text=${t}">Send on WhatsApp</a><a class="btn" href="sms:+91${o.mobile}?body=${t}">Send SMS</a></div></div>`}).join('')||'<p>No matching orders. Create a bill from New order.</p>');
+}
+function drawRates(){
+ const d=draft||{rates,staff};
+ const inp=(i,g,j,v)=>`<td><input class="rate" type="number" min="0" value="${v??''}" data-i="${i}" data-g="${esc(g)}" data-j="${j}" aria-label="${esc(g)} ${j?'vendor cost':'price'}"></td>`;
+ $('rates').innerHTML='<h2>Rate card (₹)</h2><small>Blank price means not billed yet.</small>'+S.map((n,i)=>`<h2 style="margin-top:18px">${n}</h2><div class="table"><table><tr><th>Item</th><th>Price</th>${VENDOR(i)?'<th>Vendor cost</th>':''}</tr>${Object.entries(d.rates[i]).map(([g,p])=>`<tr><td>${esc(g)}</td>${inp(i,g,0,p[0])}${VENDOR(i)?inp(i,g,1,p[1]):''}</tr>`).join('')}</table></div><div class="staff"><input id="new${i}" placeholder="New item name"><button data-new="${i}">Add item</button></div>`).join('')+'<h2 style="margin-top:20px">Employees</h2>'+d.staff.map((n,i)=>`<div class="staff"><b>${i+1}.</b><input data-n="${i}" value="${esc(n)}" placeholder="Employee name" aria-label="Employee ${i+1} name"></div>`).join('')+`<button id="add">+ Add employee</button><div class="bar"><button class="primary" id="ok" ${draft?'':'disabled'}>Confirm changes</button><button id="undo" ${draft?'':'disabled'}>Undo changes</button><small role="status">${draft?'Changes not saved yet':note}</small></div>`;
+}
+function drawExpenses(){
+ $('expenses').innerHTML='<h2>Shop expenses</h2><small>Dry clean and other vendor payments are calculated from bills, so do not add them here.</small><div class="grid"><input type="date" id="xd" value="'+ymd(Date.now())+'" aria-label="Date"><select id="xt" aria-label="Type">'+['Water','Butter sheet','Machine service','Marketing','Other'].map(t=>`<option>${t}</option>`).join('')+'</select><input type="number" min="1" id="xa" placeholder="Amount ₹" aria-label="Amount"></div><p><button id="xadd">Add expense</button></p>'+expenses.map((x,i)=>`<div class="row"><span>${esc(x.d)} · ${esc(x.t)}</span><span>₹${x.a} <button data-x="${i}" aria-label="Delete expense">✕</button></span></div>`).join('');
+}
+function drawReports(){
+ if(!rdate)rdate=ymd(Date.now());
+ const len=rmode=='day'?10:7,key=rdate.slice(0,len),list=orders.filter(o=>ymd(o.at).startsWith(key)),items=list.flatMap(o=>o.items.map(i=>({...i,w:o.worker})));
+ const tot=(l,f)=>l.reduce((a,x)=>a+f(x),0),sale=i=>i.q*i.p,pay=i=>i.q*i.v,sales=tot(items,sale),vend=tot(items,pay),other=tot(expenses.filter(x=>x.d.startsWith(key)),x=>x.a);
+ const row=(a,...c)=>`<tr><td>${a}</td>${c.map(v=>`<td>${v}</td>`).join('')}</tr>`;
+ $('reports').innerHTML=`<div class="chips"><button data-r="day" class="${rmode=='day'?'on':''}">Daily</button><button data-r="month" class="${rmode=='month'?'on':''}">Monthly</button></div><p><input id="rd" type="${rmode=='day'?'date':'month'}" value="${key}" aria-label="Report period"></p><div class="table"><table>${row('Sales','₹'+sales)}${row('Paid to vendors','₹'+vend)}${row('Our income','₹'+(sales-vend))}${row('Shop expenses','₹'+other)}${row('<b>Net profit</b>','<b>₹'+(sales-vend-other)+'</b>')}</table></div><h2 style="margin-top:18px">By service</h2><div class="table"><table>${row('Service','Sales','Vendor','Income')}${S.map((n,i)=>{const l=items.filter(x=>x.s==i);return row(n,'₹'+tot(l,sale),'₹'+tot(l,pay),'₹'+(tot(l,sale)-tot(l,pay)))}).join('')}</table></div><h2 style="margin-top:18px">Ironer report</h2>`+staff.map((n,w)=>{const c={};items.filter(x=>x.w===w&&!VENDOR(x.s)).forEach(x=>c[x.n]=(c[x.n]||0)+x.q);return `<b>${esc(n)}: ${tot(Object.values(c),v=>v)} pieces</b>`+Object.entries(c).map(([g,q])=>`<div class="row"><span>${esc(g)}</span><span>${q}</span></div>`).join('')}).join('<br>');
+}
+const V=v=>v===''?null:Math.max(0,+v);
+const edit=()=>{note='';if(!draft)draft=JSON.parse(JSON.stringify({rates,staff}));$('ok').disabled=$('undo').disabled=false;return draft};
+function locate(id){
+ const say=t=>{const m=$(id+'-s');if(m)m.textContent=t},fail='Could not get location. Allow access, or paste a map link.';
+ if(!navigator.geolocation)return say(fail);
+ say('Finding location…');
+ navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;if(!$(id))return;$(id).value=`https://www.google.com/maps?q=${c.latitude.toFixed(6)},${c.longitude.toFixed(6)}`;say(`Captured, accurate to about ${Math.round(c.accuracy)} m. Check it on the map.`)},()=>say(fail),{enableHighAccuracy:true,timeout:10000});
+}
+function show(v,isBack){
+ if(!isBack&&v!=view)trail.push(view);view=v;note=cmsg='';adding=false;$('back').hidden=!trail.length;
+ ['new','orders','customers','expenses','reports','rates'].forEach(i=>$(i).hidden=i!=v);
+ $('nav').innerHTML=[['new','New order'],['orders','Orders'],['customers','Customers'],['expenses','Expenses'],['reports','Reports'],['rates','Rates']].map(([i,n])=>`<button data-v="${i}" class="${i==v?'on':''}">${n}</button>`).join('');
+ v=='new'?draw():v=='orders'?drawOrders():v=='customers'?drawCustomers():v=='expenses'?drawExpenses():v=='reports'?drawReports():drawRates();
+}
+document.addEventListener('click',e=>{const d=e.target.dataset;
+ if(e.target.id=='cadd'){adding=true;cmsg='';drawCustomers();$('cm').focus()}
+ if(e.target.id=='ccancel'){adding=false;drawCustomers()}
+ if(e.target.id=='csave'){const m=$('cm').value.trim(),name=$('cn').value.trim();if(!/^\d{10}$/.test(m)||!name)$('cerr').textContent='Enter a 10-digit mobile and a name.';else if(customers[m])$('cerr').textContent='This mobile number is already saved.';else{customers[m]={name,address:$('ca').value,location:$('cl').value};adding=false;cmsg='Customer saved';store();drawCustomers()}}
+ if(d.gps)locate(d.gps);
+ if(d.map){const v=$(d.map).value.trim()||$(d.map=='cl'?'ca':'address').value.trim();if(v)window.open(/^https:\/\//.test(v)?v:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v),'_blank','noopener');else $(d.map+'-s').textContent='Enter an address or location first.'}
+ if(d.v)show(d.v);
+ if(d.new){const n=$('new'+d.new).value.trim().replace(/[|]/g,''),x=edit();if(n&&!x.rates[d.new][n])x.rates[d.new][n]=[null,null];drawRates()}
+ if(d.r){rmode=d.r;drawReports()}
+ if(e.target.id=='xadd'){const a=+$('xa').value;if(a>0&&$('xd').value){expenses.unshift({d:$('xd').value,t:$('xt').value,a});store();drawExpenses()}}
+ if(d.x){expenses.splice(+d.x,1);store();drawExpenses()}
+ if(e.target.id=='back')show(trail.pop(),true);
+ if(e.target.id=='add'){const x=edit();x.staff.push('');drawRates();document.querySelector(`[data-n="${x.staff.length-1}"]`).focus()}
+ if(e.target.id=='undo'){draft=null;note='Changes undone';drawRates()}
+ if(e.target.id=='ok'&&draft){rates=draft.rates;staff=draft.staff.map((n,i)=>n.trim()||staff[i]||`Employee ${i+1}`);draft=null;cart={};store();note='Saved';drawRates()}
+ if(d.period){period=d.period;drawOrders()}
+ if(d.s){svc=+d.s;draw()}
+ if(d.k){const [g,i]=d.k.split('|');const c=cart[d.k]||{n:`${g} (${S[i]})`,p:rates[i][g][0],v:VENDOR(+i)?rates[i][g][1]||0:0,g,s:+i,q:0};c.q+=+d.d;c.q>0?cart[d.k]=c:delete cart[d.k];draw()}
+ if(d.pay){orders[d.pay].paid=!orders[d.pay].paid;store();drawOrders()}
+});
+document.addEventListener('change',e=>{const d=e.target.dataset;
+ if(d.w){orders[d.w].worker=e.target.value===''?null:+e.target.value;store();drawOrders()}
+ if(d.n)edit().staff[d.n]=e.target.value;
+ if(e.target.id=='rd'&&e.target.value){rdate=e.target.value.length==7?e.target.value+'-01':e.target.value;drawReports()}
+ if(d.o){orders[d.o].status=e.target.value;store()}
+ if(d.g)edit().rates[d.i][d.g][d.j]=V(e.target.value);
+});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d.n)edit().staff[d.n]=e.target.value;if(d.g)edit().rates[d.i][d.g][d.j]=V(e.target.value)});
+$('find').oninput=drawOrders;
+$('mobile').oninput=e=>{const c=customers[e.target.value];if(c)['name','address','location'].forEach(f=>$(f).value=c[f])};
+$('save').onclick=()=>{
+ const c={name:$('name').value.trim(),address:$('address').value,location:$('location').value},m=$('mobile').value;
+ if(!/^\d{10}$/.test(m)||!c.name||!Object.keys(cart).length){$('msg').textContent='Enter a 10-digit mobile, a name and at least one garment.';return}
+ customers[m]=c;orders.unshift({...c,mobile:m,no:no++,at:new Date().toDateString(),items:Object.values(cart),due:$('due').value,status:STAT[0],by:+$('by').value,worker:null,paid:false});
+ cart={};['mobile','name','address','location','due'].forEach(f=>$(f).value='');$('msg').textContent='';store();show('orders');
+};
+show('new');
+</script>
+</body>
+</html>
